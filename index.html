@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Trigrammes des Communes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .progress-container {
+            background: #f0f0f0;
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .commune-name {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-size: 1.2em;
+            color: #555;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .feedback {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .correct-answer {
+            font-size: 1.5em;
+            color: #28a745;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .score-display {
+            font-size: 2em;
+            margin: 20px 0;
+            color: #333;
+        }
+
+        .score-percentage {
+            font-size: 3em;
+            font-weight: bold;
+            color: #28a745;
+            margin: 20px 0;
+        }
+
+        .mistakes-list {
+            text-align: left;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .mistakes-list h3 {
+            color: #dc3545;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .mistake-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .commune-name {
+                font-size: 1.5em;
+            }
+
+            input[type="text"] {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Écran de quiz -->
+        <div id="quiz-screen">
+            <h1>Quiz Trigrammes</h1>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="question-counter" id="question-counter">Question 1 / 30</div>
+            <div class="commune-name" id="commune-name">AIX EN PROVENCE</div>
+            <div class="input-group">
+                <label for="answer-input">Saisissez le trigramme :</label>
+                <input type="text" id="answer-input" maxlength="3" autocomplete="off">
+            </div>
+            <button onclick="submitAnswer()">Valider</button>
+            <div id="feedback" class="feedback hidden"></div>
+            <div id="correct-answer" class="correct-answer hidden"></div>
+        </div>
+
+        <!-- Écran de résultats -->
+        <div id="results-screen" class="hidden">
+            <h1>Résultats</h1>
+            <div class="score-percentage" id="score-percentage">87%</div>
+            <div class="score-display" id="score-display">26 / 30 bonnes réponses</div>
+            <div id="mistakes-container" class="mistakes-list hidden">
+                <h3>Communes avec erreurs :</h3>
+                <div id="mistakes-list"></div>
+            </div>
+            <button onclick="restartQuiz()">Refaire tout le quiz</button>
+            <button id="retry-mistakes-btn" onclick="retryMistakes()" class="hidden">Refaire les erreurs uniquement</button>
+        </div>
+    </div>
+
+    <script>
+        // Liste des communes et trigrammes
+        const communes = [
+            { name: "AIX EN PROVENCE", code: "AIX" },
+            { name: "ALLAUCH", code: "ALL" },
+            { name: "ALLEINS", code: "ALS" },
+            { name: "ARLES", code: "ARL" },
+            { name: "AUBAGNE", code: "AUB" },
+            { name: "AUREILLE", code: "AUL" },
+            { name: "AURIOL", code: "AUR" },
+            { name: "AURONS", code: "AUN" },
+            { name: "LA BARBEN", code: "LBN" },
+            { name: "BARBENTANE", code: "BRB" },
+            { name: "LES BAUX DE PROVENCE", code: "LBP" },
+            { name: "BEAURECUEIL", code: "BRC" },
+            { name: "BELCODENE", code: "BEL" },
+            { name: "BERRE L'ETANG", code: "BER" },
+            { name: "BOUC BEL AIR", code: "BBA" },
+            { name: "LA BOUILLADISSE", code: "BOU" },
+            { name: "BOULBON", code: "BLB" },
+            { name: "CABANNES", code: "CAB" },
+            { name: "CABRIES", code: "CBS" },
+            { name: "CADOLIVE", code: "CAD" },
+            { name: "CARNOUX EN PROVENCE", code: "CNX" },
+            { name: "CARRY LE ROUET", code: "CLR" },
+            { name: "CASSIS", code: "CAS" },
+            { name: "CEYRESTE", code: "CEY" },
+            { name: "CHARLEVAL", code: "CLV" },
+            { name: "CHATEAUNEUF LE ROUGE", code: "CHR" },
+            { name: "CHATEAUNEUF LES MARTIGUES", code: "CHM" },
+            { name: "CHATEAURENARD", code: "CHA" },
+            { name: "LA CIOTAT", code: "LCI" },
+            { name: "CORNILLON CONFOUX", code: "COR" },
+            { name: "FOS SUR MER", code: "FOS" },
+            { name: "FUVEAU", code: "FUV" },
+            { name: "GARDANNE", code: "GAR" },
+            { name: "GEMENOS", code: "GEM" },
+            { name: "GIGNAC LA NERTHE", code: "GIG" },
+            { name: "GRANS", code: "GRA" },
+            { name: "GRAVESON", code: "GRV" },
+            { name: "GREASQUE", code: "GRE" },
+            { name: "ISTRES", code: "IST" },
+            { name: "JOUQUES", code: "JOU" },
+            { name: "COUDOUX", code: "COU" },
+            { name: "LAMANON", code: "LAM" },
+            { name: "CUGES LES PINS", code: "CUG" },
+            { name: "LAMBESC", code: "LAB" },
+            { name: "DESTROUSSE (LA)", code: "DES" },
+            { name: "LANCON DE PROVENCE", code: "LAN" },
+            { name: "EGUILLES", code: "EGU" },
+            { name: "MAILLANE", code: "MAI" },
+            { name: "ENSUES LA REDONNE", code: "ENS" },
+            { name: "MALLEMORT", code: "MLT" },
+            { name: "EYGALIERES", code: "EGA" },
+            { name: "MARIGNANE", code: "MRG" },
+            { name: "EYGUIERES", code: "EYG" },
+            { name: "MARSEILLE", code: "MRS" },
+            { name: "EYRAGUES", code: "ERG" },
+            { name: "MARTIGUES", code: "MAT" },
+            { name: "FARE LES OLIVIERS (LA)", code: "FAR" },
+            { name: "MAS BLANC LES ALPILLES", code: "MBA" },
+            { name: "FONTVIEILLE", code: "FON" },
+            { name: "MAUSSANE LES ALPILLES", code: "MAU" },
+            { name: "MEYRARGUES", code: "MEY" },
+            { name: "MEYREUIL", code: "MER" },
+            { name: "MIMET", code: "MIM" },
+            { name: "MIRAMAS", code: "MIR" },
+            { name: "MOLLEGES", code: "MLG" },
+            { name: "MOURIES", code: "MOU" },
+            { name: "NOVES", code: "NOV" },
+            { name: "ORGON", code: "ORG" },
+            { name: "PARADOU (LE)", code: "PRD" },
+            { name: "PELISSANNE", code: "PEL" },
+            { name: "PENNE SUR HUVEAUNE (LA)", code: "LPH" },
+            { name: "PENNES MIRABEAU (LES)", code: "LPM" },
+            { name: "PEYNIER", code: "PEN" },
+            { name: "PEYPIN", code: "PEP" },
+            { name: "PEYROLLES EN PROVENCE", code: "PEY" },
+            { name: "PLAN DE CUQUES", code: "PDC" },
+            { name: "PLAN D'ORGON", code: "POG" },
+            { name: "PORT DE BOUC", code: "PDB" },
+            { name: "PORT ST LOUIS DU RHÔNE", code: "PSL" },
+            { name: "PUYLOUBIER", code: "PYL" },
+            { name: "PUY STE REPARADE (LE)", code: "PSR" },
+            { name: "ROGNAC", code: "ROG" },
+            { name: "ROGNES", code: "RGN" },
+            { name: "ROGNONAS", code: "RGS" },
+            { name: "LA ROQUE D'ANTHERON", code: "LRQ" },
+            { name: "ROQUEFORT LA BEDOULE", code: "RLB" },
+            { name: "ROQUEVAIRE", code: "ROQ" },
+            { name: "ROUSSET", code: "ROU" },
+            { name: "LE ROVE", code: "LRV" },
+            { name: "ST ANDIOL", code: "SAD" },
+            { name: "ST PIERRE DE MEZOARGUES", code: "MEZ" },
+            { name: "ST REMY DE PROVENCE", code: "SRE" },
+            { name: "ST SAVOURNIN", code: "SSV" },
+            { name: "ST VICTORET", code: "SVT" },
+            { name: "SALON DE PROVENCE", code: "SAL" },
+            { name: "SAUSSET LES PINS", code: "SLP" },
+            { name: "SENAS", code: "SEN" },
+            { name: "SEPTEMES LES VALLONS", code: "SEP" },
+            { name: "SIMIANE COLLONGUE", code: "SIM" },
+            { name: "TARASCON", code: "TAR" },
+            { name: "ST ANTONIN SUR BAYON", code: "SAB" },
+            { name: "THOLONET (LE)", code: "THO" },
+            { name: "ST CANNAT", code: "SCN" },
+            { name: "TRETS", code: "TRE" },
+            { name: "ST CHAMAS", code: "SCH" },
+            { name: "VAUVENARGUES", code: "VAU" },
+            { name: "ST ESTEVE DE JANSON", code: "SEJ" },
+            { name: "VELAUX", code: "VEL" },
+            { name: "ST ETIENNE DU GRES", code: "SEG" },
+            { name: "VENELLES", code: "VEN" },
+            { name: "ST MARC JAUMEGARDE", code: "SMJ" },
+            { name: "VENTABREN", code: "VTB" },
+            { name: "STES MARIES DE LA MER", code: "SMA" },
+            { name: "VERNEGUES", code: "VRG" },
+            { name: "ST MARTIN DE CRAU", code: "SMC" },
+            { name: "VERQUIERES", code: "VRQ" },
+            { name: "ST MITRE LES REMPARTS", code: "SMT" },
+            { name: "VITROLLES", code: "VIT" },
+            { name: "ST PAUL LES DURANCE", code: "SPD" },
+            { name: "ALPILLES DURANCE", code: "ALD" },
+            { name: "BASSE VALLEE DE L'ARC", code: "BVA" },
+            { name: "CÔTE BLEUE", code: "CBE" },
+            { name: "CONCORS", code: "CNS" },
+            { name: "GOLFE DE FOS", code: "GFO" },
+            { name: "LA TORSE", code: "LTR" },
+            { name: "MONTAGNETTE", code: "MNT" },
+            { name: "NOVES-CABANNES", code: "NOC" },
+            { name: "STE VICTOIRE", code: "STV" },
+            { name: "VALLEE DES BAUX", code: "VDB" },
+            { name: "CANEBIERE", code: "CNB" },
+            { name: "CHATEAU GOMBERT", code: "CHG" },
+            { name: "ENDOUME", code: "END" },
+            { name: "FRIOUL", code: "FRL" },
+            { name: "LA BIGUE", code: "LBG" },
+            { name: "LOUVAIN", code: "LVN" },
+            { name: "LUMINY", code: "LMY" },
+            { name: "MALPASSE", code: "MLP" },
+            { name: "PLOMBIERE", code: "PLB" },
+            { name: "POINTE ROUGE", code: "PTR" },
+            { name: "ST ANTOINE", code: "STA" },
+            { name: "ST JULIEN", code: "SJL" },
+            { name: "ST LAZARE", code: "SLZ" },
+            { name: "ST MENET", code: "SMT" },
+            { name: "ST PIERRE", code: "STP" },
+            { name: "SAUMATY", code: "SMY" },
+            { name: "VALBARELLE", code: "VLB" },
+            { name: "AIR BUS HELICOPTER", code: "ABH" },
+            { name: "AEROPORT MARSEILLE PROVENCE", code: "AMP" },
+            { name: "SECOND MAITRE GAULIER", code: "SMG" },
+            { name: "OFFICIER EN CHEF GODARD", code: "OCG" }
+        ];
+
+        // Variables globales
+        let currentQuiz = [];
+        let currentIndex = 0;
+        let correctAnswers = 0;
+        let mistakes = [];
+        let awaitingNext = false;
+        let questionTypes = []; // Tableau pour stocker le type de question (name ou code)
+
+        // Éléments DOM
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCounter = document.getElementById('question-counter');
+        const communeName = document.getElementById('commune-name');
+        const answerInput = document.getElementById('answer-input');
+        const feedback = document.getElementById('feedback');
+        const correctAnswerDiv = document.getElementById('correct-answer');
+        const scorePercentage = document.getElementById('score-percentage');
+        const scoreDisplay = document.getElementById('score-display');
+        const mistakesContainer = document.getElementById('mistakes-container');
+        const mistakesList = document.getElementById('mistakes-list');
+        const retryMistakesBtn = document.getElementById('retry-mistakes-btn');
+
+        // Fonction pour mélanger un tableau
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Fonction pour créer un tableau équilibré de types de questions
+        function createBalancedQuestionTypes(length) {
+            const types = [];
+            const half = Math.floor(length / 2);
+            
+            // Créer la moitié de questions "name" et la moitié "code"
+            for (let i = 0; i < half; i++) {
+                types.push('name');
+                types.push('code');
+            }
+            
+            // Ajouter une question supplémentaire si le nombre est impair
+            if (length % 2 !== 0) {
+                types.push(Math.random() < 0.5 ? 'name' : 'code');
+            }
+            
+            // Mélanger le tableau pour rendre l'ordre aléatoire
+            return shuffleArray(types);
+        }
+
+        // Initialiser le quiz
+        function initQuiz(communesToUse = communes) {
+            currentQuiz = shuffleArray(communesToUse);
+            questionTypes = createBalancedQuestionTypes(currentQuiz.length);
+            currentIndex = 0;
+            correctAnswers = 0;
+            mistakes = [];
+            awaitingNext = false;
+            
+            quizScreen.classList.remove('hidden');
+            resultsScreen.classList.add('hidden');
+            
+            displayCurrentQuestion();
+        }
+
+        // Afficher la question actuelle
+        function displayCurrentQuestion() {
+            const current = currentQuiz[currentIndex];
+            const questionType = questionTypes[currentIndex];
+            
+            // Afficher soit le nom, soit le code selon le type de question
+            if (questionType === 'name') {
+                communeName.textContent = current.name;
+            } else {
+                communeName.textContent = current.code;
+            }
+            
+            questionCounter.textContent = `Question ${currentIndex + 1} / ${currentQuiz.length}`;
+            
+            // Mise à jour de la barre de progression
+            const progress = (currentIndex / currentQuiz.length) * 100;
+            progressBar.style.width = progress + '%';
+            
+            // Réinitialiser l'interface
+            answerInput.value = '';
+            answerInput.focus();
+            feedback.classList.add('hidden');
+            correctAnswerDiv.classList.add('hidden');
+            awaitingNext = false;
+            
+            // Adapter le label selon le type de question
+            const label = document.querySelector('label[for="answer-input"]');
+            if (questionType === 'name') {
+                label.textContent = 'Saisissez le trigramme :';
+                answerInput.maxLength = 3;
+            } else {
+                label.textContent = 'Saisissez le nom de la commune :';
+                answerInput.maxLength = 100;
+            }
+        }
+
+        // Soumettre une réponse
+        function submitAnswer() {
+            if (awaitingNext) {
+                nextQuestion();
+                return;
+            }
+
+            const userAnswer = answerInput.value.trim().toUpperCase();
+            const questionType = questionTypes[currentIndex];
+            const correctAnswer = questionType === 'name' ? 
+                currentQuiz[currentIndex].code : 
+                currentQuiz[currentIndex].name;
+            
+            if (userAnswer === correctAnswer) {
+                // Réponse correcte
+                correctAnswers++;
+                feedback.textContent = 'Correct !';
+                feedback.className = 'feedback correct';
+                feedback.classList.remove('hidden');
+                
+                // Passer à la question suivante après un délai
+                setTimeout(() => {
+                    nextQuestion();
+                }, 1000);
+            } else {
+                // Réponse incorrecte
+                mistakes.push({
+                    ...currentQuiz[currentIndex],
+                    questionType: questionType
+                });
+                feedback.textContent = 'Incorrect !';
+                feedback.className = 'feedback incorrect';
+                feedback.classList.remove('hidden');
+                
+                correctAnswerDiv.textContent = `La bonne réponse est : ${correctAnswer}`;
+                correctAnswerDiv.classList.remove('hidden');
+                
+                awaitingNext = true;
+                // Changer le texte du bouton
+                const button = document.querySelector('button');
+                button.textContent = 'Suivant';
+            }
+        }
+
+        // Passer à la question suivante
+        function nextQuestion() {
+            currentIndex++;
+            
+            if (currentIndex >= currentQuiz.length) {
+                showResults();
+            } else {
+                displayCurrentQuestion();
+                // Remettre le texte du bouton
+                const button = document.querySelector('button');
+                button.textContent = 'Valider';
+            }
+        }
+
+        // Afficher les résultats
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            const percentage = Math.round((correctAnswers / currentQuiz.length) * 100);
+            scorePercentage.textContent = percentage + '%';
+            scoreDisplay.textContent = `${correctAnswers} / ${currentQuiz.length} bonnes réponses`;
+            
+            // Afficher les erreurs s'il y en a
+            if (mistakes.length > 0) {
+                mistakesContainer.classList.remove('hidden');
+                retryMistakesBtn.classList.remove('hidden');
+                
+                mistakesList.innerHTML = '';
+                mistakes.forEach(mistake => {
+                    const div = document.createElement('div');
+                    div.className = 'mistake-item';
+                    div.innerHTML = `<strong>${mistake.name}</strong> → ${mistake.code}`;
+                    mistakesList.appendChild(div);
+                });
+            } else {
+                mistakesContainer.classList.add('hidden');
+                retryMistakesBtn.classList.add('hidden');
+            }
+        }
+
+        // Recommencer le quiz complet
+        function restartQuiz() {
+            initQuiz();
+        }
+
+        // Refaire seulement les erreurs
+        function retryMistakes() {
+            if (mistakes.length > 0) {
+                initQuiz(mistakes);
+            }
+        }
+
+        // Gestion des événements
+        answerInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                submitAnswer();
+            }
+        });
+
+        // Conversion automatique en majuscules
+        answerInput.addEventListener('input', function(e) {
+            e.target.value = e.target.value.toUpperCase();
+        });
+
+        // Initialiser le quiz au chargement
+        initQuiz();
+    </script>
+</body>
+</html>
